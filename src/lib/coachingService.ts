@@ -253,6 +253,53 @@ export async function createTask(input: CreateTaskInput): Promise<CoachingTask> 
   return data as CoachingTask;
 }
 
+export interface UpdateTaskInput {
+  title: string;
+  instructions: string;
+  due_at: string | null;
+  is_required: boolean;
+}
+
+/**
+ * Edit the fields a coach may change after creating a task. task_type,
+ * module_id and sequence are intentionally not editable here. RLS limits this
+ * to tasks of the coach's own enrollments; an RLS-filtered update returns no row
+ * (not an error), so that case is reported explicitly.
+ */
+export async function updateTask(taskId: string, input: UpdateTaskInput): Promise<CoachingTask> {
+  const { data, error } = await supabase
+    .from('coaching_tasks')
+    .update({
+      title: input.title,
+      instructions: input.instructions,
+      due_at: input.due_at,
+      is_required: input.is_required,
+    })
+    .eq('id', taskId)
+    .select('*')
+    .maybeSingle();
+  if (error) fail(error);
+  if (!data) throw new Error('Không cập nhật được task: không tìm thấy hoặc bạn không có quyền.');
+  return data as CoachingTask;
+}
+
+/**
+ * Delete a task. The database cascades to the task's submissions and revision
+ * history (ON DELETE CASCADE), so callers must confirm with the coach first.
+ * Files already uploaded to private storage are not removed by this call.
+ */
+export async function deleteTask(taskId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('coaching_tasks')
+    .delete()
+    .eq('id', taskId)
+    .select('id');
+  if (error) fail(error);
+  if (!data || data.length === 0) {
+    throw new Error('Không xóa được task: không tìm thấy hoặc bạn không có quyền.');
+  }
+}
+
 /** Module metadata only; source answers never live in this table. */
 export interface LearningModuleSummary {
   id: string;
