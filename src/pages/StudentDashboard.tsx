@@ -1,3 +1,4 @@
+import { modulesEnabled } from '../lib/features';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -37,7 +38,7 @@ import { RoadmapItemBadge, StatusBadge } from '../components/StatusBadge';
 import { Spinner } from '../components/Spinner';
 
 function taskHref(task: CoachingTask): string {
-  return task.module_id ? `/student/modules/${task.id}` : `/student/tasks/${task.id}`;
+  return modulesEnabled && task.module_id ? `/student/modules/${task.id}` : `/student/tasks/${task.id}`;
 }
 
 const TASK_TYPE_LABEL: Record<string, string> = {

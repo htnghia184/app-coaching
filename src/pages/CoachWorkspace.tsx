@@ -1,3 +1,4 @@
+import { modulesEnabled } from '../lib/features';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -916,7 +917,7 @@ function TaskRow({
       ) : null}
 
       {submission ? (
-        task.module_id === REE_MODULE_ID
+        modulesEnabled && task.module_id === REE_MODULE_ID
           ? <CoachModuleReview submission={submission} revisions={revisions ?? []} onChanged={onChanged} />
           : <ReviewPanel submission={submission} revisions={revisions ?? []} onChanged={onChanged} />
       ) : (
@@ -951,7 +952,7 @@ function TaskComposer({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !modulesEnabled) return;
     void listPublishedModules()
       .then((modules) => setAvailableModules(modules.filter((module) => module.id === REE_MODULE_ID)))
       .catch(() => setAvailableModules([]));
@@ -1020,7 +1021,7 @@ function TaskComposer({
               {TASK_TYPE_LABEL[t]}
             </option>
           ))}
-          <option value="lesson">{TASK_TYPE_LABEL.lesson}</option>
+          {modulesEnabled && <option value="lesson">{TASK_TYPE_LABEL.lesson}</option>}
         </select>
       </label>
       {taskType === 'lesson' && <label className="block">

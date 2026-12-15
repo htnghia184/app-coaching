@@ -1,3 +1,4 @@
+import { modulesEnabled } from '../lib/features';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Loader2, UserPlus } from 'lucide-react';
 import {
@@ -116,7 +117,7 @@ export function AdminEnrollment() {
   return (
     <div className="page-container space-y-8">
       <header>
-        <Link to="/admin/modules" className="float-right text-sm font-semibold text-emblue underline">Quản lý IELTS module</Link>
+        {modulesEnabled && <Link to="/admin/modules" className="float-right text-sm font-semibold text-emblue underline">Quản lý IELTS module</Link>}
         <h1 className="text-xl font-semibold text-master sm:text-2xl">
           Thiết lập Coaching
         </h1>
