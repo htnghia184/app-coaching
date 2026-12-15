@@ -1,4 +1,4 @@
-import { modulesEnabled } from '../lib/features';
+import { clearFeedbackEnabled, modulesEnabled } from '../lib/features';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -15,6 +15,7 @@ import {
 import {
   createRoadmap,
   createRoadmapItem,
+  clearSubmissionReview,
   createTask,
   deleteTask,
   updateTask,
@@ -1281,6 +1282,27 @@ function ReviewPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
+  const clearFeedback = async () => {
+    setConfirmClear(false);
+    setError('');
+    setDone('');
+    setClearing(true);
+    try {
+      await clearSubmissionReview(submission.id);
+      setFeedbackText('');
+      setScore('');
+      setRequestRevision(false);
+      setDone('Đã xóa phản hồi. Bài nộp quay lại trạng thái chờ chấm.');
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Xóa phản hồi thất bại');
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -1364,8 +1386,32 @@ function ReviewPanel({
             {submission.feedback_score !== null ? `Điểm: ${submission.feedback_score} • ` : ''}
             {submission.reviewed_at ? formatDateTime(submission.reviewed_at) : ''}
           </p>
+          {clearFeedbackEnabled &&
+          (submission.status === 'reviewed' || submission.status === 'revision_requested') ? (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              disabled={clearing}
+              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+            >
+              {clearing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              Xóa phản hồi
+            </button>
+          ) : null}
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmClear}
+        danger
+        title="Xóa phản hồi đã gửi?"
+        message={
+          'Phản hồi và điểm của lần chấm này sẽ bị xóa, học viên sẽ không còn thấy chúng. Bài nộp quay lại trạng thái chờ chấm để bạn chấm lại.\n\nPhản hồi của các lần nộp trước vẫn được giữ nguyên.'
+        }
+        confirmLabel="Xác nhận xóa"
+        onConfirm={() => void clearFeedback()}
+        onCancel={() => setConfirmClear(false)}
+      />
 
       {/* Lịch sử các lần nộp trước (Migration 020) — chỉ hiện khi có nhiều hơn 1 phiên bản */}
       {revisions.length >= 2 ? (

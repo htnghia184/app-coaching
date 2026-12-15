@@ -596,6 +596,20 @@ export async function reviewSubmission(
   return data as Submission;
 }
 
+/**
+ * Withdraw the feedback of the current review and return the submission to
+ * "submitted" so it can be reviewed again. Needs the RPC from
+ * docs/proposed/coaching_clear_review_review_only.sql. Earlier revisions keep
+ * their own feedback.
+ */
+export async function clearSubmissionReview(submissionId: string): Promise<Submission> {
+  const { data, error } = await supabase.rpc('clear_coaching_submission_review', {
+    p_submission_id: submissionId,
+  });
+  if (error) fail(error);
+  return data as Submission;
+}
+
 /* ------------------------------------------------------------------ */
 /* Private storage                                                     */
 /* ------------------------------------------------------------------ */
