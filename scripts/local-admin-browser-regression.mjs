@@ -7,7 +7,7 @@ import fs from 'node:fs';
 
 assert.equal(process.env.LOCAL_SUPABASE_URL, 'http://127.0.0.1:54321');
 assert.ok(process.env.LOCAL_SUPABASE_ANON_KEY && process.env.LOCAL_PILOT_PASSWORD);
-assert.match(execFileSync('docker', ['port', 'supabase_db_codex-coaching', '5432/tcp'], { encoding: 'utf8' }), /:54322\b/);
+assert.match(execFileSync('docker', ['port', 'supabase_db_codex-coaching', '5432/tcp'], { encoding: 'utf8' }), new RegExp(`:${process.env.LOCAL_DB_PORT ?? 54322}\\b`));
 const chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 assert.ok(fs.existsSync(chromePath));
 const port = 29227;

@@ -11,7 +11,7 @@ const key = process.env.LOCAL_SUPABASE_ANON_KEY;
 const password = process.env.LOCAL_PILOT_PASSWORD;
 assert.equal(url, 'http://127.0.0.1:54321');
 assert.ok(key && password && password.length >= 10);
-assert.match(execFileSync('docker', ['port', 'supabase_db_codex-coaching', '5432/tcp'], { encoding: 'utf8' }), /:54322\b/);
+assert.match(execFileSync('docker', ['port', 'supabase_db_codex-coaching', '5432/tcp'], { encoding: 'utf8' }), new RegExp(`:${process.env.LOCAL_DB_PORT ?? 54322}\\b`));
 const quote = value => `'${String(value).replaceAll("'", "''")}'`;
 const sql = query => execFileSync('docker', ['exec', '-i', 'supabase_db_codex-coaching', 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres', '-At'], { input: query, encoding: 'utf8' }).trim();
 async function user(email) {

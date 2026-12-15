@@ -11,11 +11,11 @@ const key = process.env.LOCAL_SUPABASE_ANON_KEY;
 assert.equal(url, 'http://127.0.0.1:54321', 'Local URL guard');
 assert.ok(key, 'Local anon key required');
 const port = execFileSync('docker', ['port', 'supabase_db_codex-coaching', '5432/tcp'], { encoding: 'utf8' });
-assert.match(port, /:54322\b/, 'Local DB port guard');
+assert.match(port, new RegExp(`:${process.env.LOCAL_DB_PORT ?? 54322}\\b`), 'Local DB port guard');
 function db(sql) {
   return execFileSync('docker', ['exec', 'supabase_db_codex-coaching', 'psql', '-X', '-q', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql], { encoding: 'utf8' }).trim();
 }
-assert.equal(db("select current_database() || '|' || current_setting('server_version_num')"), 'postgres|170012');
+assert.equal(db("select current_database() || '|' || current_setting('server_version_num')"), `postgres|${process.env.LOCAL_PG_VERSION_NUM ?? 170012}`);
 assert.equal(db("select count(*) from pg_tables where schemaname='public' and tablename='ielts_module_drafts'"), '1');
 assert.equal(db("select has_schema_privilege('authenticated','coaching_private','USAGE')::text"), 'false');
 const run = randomUUID().slice(0, 8);
