@@ -10,11 +10,14 @@ import {
   MessageSquare,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import {
   createRoadmap,
   createRoadmapItem,
   createTask,
+  deleteTask,
+  updateTask,
   createWeeklyPlan,
   getEnrollment,
   listRoadmapItems,
@@ -895,6 +898,132 @@ function TaskRow({
   revisions: SubmissionRevision[] | undefined;
   onChanged: () => Promise<void>;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [title, setTitle] = useState(task.title);
+  const [instructions, setInstructions] = useState(task.instructions);
+  const [dueAt, setDueAt] = useState(task.due_at ? task.due_at.slice(0, 10) : '');
+  const [required, setRequired] = useState(task.is_required);
+
+  const openEdit = () => {
+    setTitle(task.title);
+    setInstructions(task.instructions);
+    setDueAt(task.due_at ? task.due_at.slice(0, 10) : '');
+    setRequired(task.is_required);
+    setActionError('');
+    setEditing(true);
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setActionError('');
+    if (!title.trim()) {
+      setActionError('Vui lòng nhập tiêu đề task.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateTask(task.id, {
+        title: title.trim(),
+        instructions: instructions.trim(),
+        due_at: dueAt || null,
+        is_required: required,
+      });
+      setEditing(false);
+      await onChanged();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Lưu task thất bại');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    const revisionCount = revisions?.length ?? 0;
+    const message = submission
+      ? `Xóa task "${task.title}"?\n\nHọc viên đã có bài nộp cho task này. Bài nộp, phản hồi của coach và ${revisionCount} bản sửa sẽ bị xóa vĩnh viễn và không khôi phục được. File đã tải lên không tự động bị xóa khỏi kho lưu trữ.`
+      : `Xóa task "${task.title}"?\n\nHành động này không thể hoàn tác.`;
+    if (!window.confirm(message)) return;
+    setActionError('');
+    setBusy(true);
+    try {
+      await deleteTask(task.id);
+      await onChanged();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Xóa task thất bại');
+      setBusy(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <form
+        onSubmit={save}
+        className="grid gap-3 rounded-xl border border-emblue/40 bg-slate-50 p-4 sm:grid-cols-2"
+      >
+        <p className="text-xs text-slate-500 sm:col-span-2">
+          Đang sửa task #{task.sequence} •{' '}
+          {TASK_TYPE_LABEL[task.task_type as SliceTaskType] ?? task.task_type} (không đổi được loại task)
+        </p>
+        <label className="block sm:col-span-2">
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">Tiêu đề</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">Hướng dẫn</span>
+          <textarea
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            rows={3}
+            className={inputClass}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">Hạn nộp</span>
+          <input
+            type="date"
+            value={dueAt}
+            onChange={(e) => setDueAt(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            checked={required}
+            onChange={(e) => setRequired(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300"
+          />
+          Bắt buộc
+        </label>
+        {actionError ? (
+          <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:col-span-2">
+            {actionError}
+          </p>
+        ) : null}
+        <div className="flex gap-3 sm:col-span-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-lg bg-master px-4 py-2 text-sm font-semibold text-white transition hover:bg-master-dark disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Lưu thay đổi
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setEditing(false)}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+          >
+            Hủy
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <div className="rounded-xl border border-slate-200 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -909,8 +1038,30 @@ function TaskRow({
             {task.is_required ? ' • bắt buộc' : ''}
           </p>
         </div>
-        {submission ? <SubmissionBadge status={submission.status} /> : null}
+        <div className="flex items-center gap-2">
+          {submission ? <SubmissionBadge status={submission.status} /> : null}
+          <button
+            type="button"
+            onClick={openEdit}
+            disabled={busy}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-emblue hover:text-emblue disabled:opacity-60"
+          >
+            <Pencil className="h-3.5 w-3.5" /> Sửa
+          </button>
+          <button
+            type="button"
+            onClick={() => void remove()}
+            disabled={busy}
+            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Xóa
+          </button>
+        </div>
       </div>
+
+      {actionError ? (
+        <p className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>
+      ) : null}
 
       {task.instructions ? (
         <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{task.instructions}</p>
