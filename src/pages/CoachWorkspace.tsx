@@ -60,6 +60,7 @@ import { Spinner } from '../components/Spinner';
 import { EvidenceAttachment } from '../components/AttachmentLink';
 import { LearnerOutcomeProfile, localOutcomeEnabled } from '../components/LearnerOutcomeProfile';
 import { RevisionHistory } from '../components/RevisionHistory';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CoachModuleReview } from '../modules/CoachModuleReview';
 import { REE_MODULE_ID } from '../modules/ree';
 
@@ -901,6 +902,7 @@ function TaskRow({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [instructions, setInstructions] = useState(task.instructions);
   const [dueAt, setDueAt] = useState(task.due_at ? task.due_at.slice(0, 10) : '');
@@ -939,12 +941,13 @@ function TaskRow({
     }
   };
 
+  const revisionCount = revisions?.length ?? 0;
+  const deleteMessage = submission
+    ? `Học viên đã có bài nộp cho task này. Bài nộp, phản hồi của coach và ${revisionCount} bản sửa sẽ bị xóa vĩnh viễn và không khôi phục được.\n\nFile đã tải lên không tự động bị xóa khỏi kho lưu trữ.`
+    : 'Hành động này không thể hoàn tác.';
+
   const remove = async () => {
-    const revisionCount = revisions?.length ?? 0;
-    const message = submission
-      ? `Xóa task "${task.title}"?\n\nHọc viên đã có bài nộp cho task này. Bài nộp, phản hồi của coach và ${revisionCount} bản sửa sẽ bị xóa vĩnh viễn và không khôi phục được. File đã tải lên không tự động bị xóa khỏi kho lưu trữ.`
-      : `Xóa task "${task.title}"?\n\nHành động này không thể hoàn tác.`;
-    if (!window.confirm(message)) return;
+    setConfirmDelete(false);
     setActionError('');
     setBusy(true);
     try {
@@ -1050,7 +1053,7 @@ function TaskRow({
           </button>
           <button
             type="button"
-            onClick={() => void remove()}
+            onClick={() => setConfirmDelete(true)}
             disabled={busy}
             className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
           >
@@ -1074,6 +1077,16 @@ function TaskRow({
       ) : (
         <p className="mt-2 text-xs text-slate-400">Học viên chưa nộp.</p>
       )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        danger
+        title={`Xóa task "${task.title}"?`}
+        message={deleteMessage}
+        confirmLabel="Xác nhận xóa"
+        onConfirm={() => void remove()}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   );
 }
